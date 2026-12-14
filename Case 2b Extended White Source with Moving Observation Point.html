@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thin-Film Iridescence: Extended White Source & Moving Observation Point</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  header h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .control-group {
+    margin-bottom: 16px;
+  }
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    margin-bottom: 5px;
+  }
+  .control-val {
+    font-weight: 600;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .preset-btn {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: #172554;
+  }
+  .sweep-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #0284c7;
+    background: #0369a1;
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .sweep-btn:hover { background: #0284c7; }
+  .sweep-btn.active {
+    background: #b91c1c;
+    border-color: #ef4444;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.84rem;
+    margin-top: 10px;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .readout-row:last-child { border-bottom: none; }
+  .visuals-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .top-visuals {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 720px) {
+    .top-visuals { grid-template-columns: 1fr; }
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #070b14;
+    border: 1px solid var(--border);
+  }
+  .caption {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+  .wavelength-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .tag {
+    font-size: 0.76rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Case 2b: Extended White Source with Moving Observation Point (Iridescence)</h1>
+    <p>Moving the observer's eye increases &theta;<sub>i</sub>, which reduces 2nd cos(&theta;<sub>r</sub>) and shifts constructive interference from longer wavelengths (reds) toward shorter wavelengths (blues/violets).</p>
+  </header>
+
+  <div class="grid">
+    <!-- Controls Panel -->
+    <div class="card">
+      <h2>Observer &amp; Film Controls</h2>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Moving Eye Angle (&theta;<sub>i</sub>)</span>
+          <span class="control-val" id="val-theta">15&deg;</span>
+        </div>
+        <input type="range" id="slider-theta" min="0" max="75" step="0.5" value="15">
+        <button class="sweep-btn" id="btn-sweep" onclick="toggleSweep()">&#9654; Auto-Move Observer Eye (0&deg; &rarr; 75&deg;)</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Uniform Film Thickness (d)</span>
+          <span class="control-val" id="val-d">360 nm</span>
+        </div>
+        <input type="range" id="slider-d" min="120" max="950" step="5" value="360">
+        <div class="presets">
+          <button class="preset-btn" onclick="setD(240)">240 nm (Red &rarr; Blue)</button>
+          <button class="preset-btn" onclick="setD(360)">360 nm (Rich Iridescence)</button>
+          <button class="preset-btn" onclick="setD(520)">520 nm (Multi-Band Shift)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Refractive Index (n)</span>
+          <span class="control-val" id="val-n">1.33 (Soap Film)</span>
+        </div>
+        <input type="range" id="slider-n" min="1.20" max="2.20" step="0.01" value="1.33">
+        <div class="presets">
+          <button class="preset-btn" onclick="setN(1.33)">Soap Film (1.33)</button>
+          <button class="preset-btn" onclick="setN(1.46)">Oil Slick (1.46)</button>
+          <button class="preset-btn" onclick="setN(1.65)">Iridescent Coating (1.65)</button>
+        </div>
+      </div>
+
+      <div class="readout-box">
+        <div class="readout-row">
+          <span>Refraction Angle (&theta;<sub>r</sub>):</span>
+          <strong id="out-thetar">11.2&deg;</strong>
+        </div>
+        <div class="readout-row">
+          <span>cos(&theta;<sub>r</sub>) Factor:</span>
+          <strong id="out-cos">0.981</strong>
+        </div>
+        <div class="readout-row">
+          <span>Geometric Path (2nd cos&theta;<sub>r</sub>):</span>
+          <strong id="out-opd">939 nm</strong>
+        </div>
+        <div class="readout-row">
+          <span>Spectral Shift Direction:</span>
+          <strong id="out-shift" style="color:#38bdf8;">Baseline (Near Normal)</strong>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <div style="font-size: 0.82rem; color: var(--muted);">Constructive Peaks at Current &theta;<sub>i</sub>:</div>
+        <div class="wavelength-tags" id="peak-tags"></div>
+      </div>
+    </div>
+
+    <!-- Visuals Column -->
+    <div class="visuals-col">
+      <div class="top-visuals">
+        <div class="card">
+          <h2>Moving Eye &amp; Extended White Source Geometry</h2>
+          <canvas id="rayCanvas" width="460" height="290"></canvas>
+          <div class="caption">Drag or slide &theta;<sub>i</sub> to move the observer's eye; different source points supply rays at the new angle.</div>
+        </div>
+
+        <div class="card">
+          <h2>Perceived Color &amp; Full Angular Shift</h2>
+          <canvas id="eyeCanvas" width="320" height="290"></canvas>
+          <div class="caption" id="color-desc">Top: Current perceived color | Bottom: Color strip from 0&deg; to 75&deg;</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Blue-Shift of Reflected Spectrum as Eye Moves (&theta;<sub>i</sub> Increases)</h2>
+        <canvas id="specCanvas" width="790" height="195"></canvas>
+        <div class="caption">Dashed outline shows normal-incidence (&theta;<sub>i</sub> = 0&deg;) peaks; solid curve shifts left toward shorter wavelengths (blue/violet) as &theta;<sub>i</sub> increases.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sliderTheta = document.getElementById('slider-theta');
+  const sliderD = document.getElementById('slider-d');
+  const sliderN = document.getElementById('slider-n');
+  const btnSweep = document.getElementById('btn-sweep');
+
+  const valTheta = document.getElementById('val-theta');
+  const valD = document.getElementById('val-d');
+  const valN = document.getElementById('val-n');
+
+  const outThetaR = document.getElementById('out-thetar');
+  const outCos = document.getElementById('out-cos');
+  const outOpd = document.getElementById('out-opd');
+  const outShift = document.getElementById('out-shift');
+  const peakTags = document.getElementById('peak-tags');
+
+  const rayCanvas = document.getElementById('rayCanvas');
+  const rayCtx = rayCanvas.getContext('2d');
+
+  const eyeCanvas = document.getElementById('eyeCanvas');
+  const eyeCtx = eyeCanvas.getContext('2d');
+
+  const specCanvas = document.getElementById('specCanvas');
+  const specCtx = specCanvas.getContext('2d');
+
+  let sweeping = false;
+  let sweepDir = 1;
+  let animId = null;
+
+  function setD(v) { sliderD.value = v; update(); }
+  function setN(v) { sliderN.value = v; update(); }
+
+  function toggleSweep() {
+    sweeping = !sweeping;
+    if (sweeping) {
+      btnSweep.textContent = '⏸ Pause Observer Movement';
+      btnSweep.classList.add('active');
+      animateSweep();
+    } else {
+      btnSweep.innerHTML = '&#9654; Auto-Move Observer Eye (0&deg; &rarr; 75&deg;)';
+      btnSweep.classList.remove('active');
+      if (animId) cancelAnimationFrame(animId);
+    }
+  }
+
+  function animateSweep() {
+    if (!sweeping) return;
+    let th = parseFloat(sliderTheta.value) + 0.35 * sweepDir;
+    if (th >= 75) { th = 75; sweepDir = -1; }
+    if (th <= 0) { th = 0; sweepDir = 1; }
+    sliderTheta.value = th.toFixed(1);
+    update();
+    animId = requestAnimationFrame(animateSweep);
+  }
+
+  function wavelengthToRGB(wl) {
+    let r = 0, g = 0, b = 0, factor = 0;
+    if (wl >= 380 && wl < 440) {
+      r = -(wl - 440) / (440 - 380); b = 1.0;
+    } else if (wl >= 440 && wl < 490) {
+      g = (wl - 440) / (490 - 440); b = 1.0;
+    } else if (wl >= 490 && wl < 510) {
+      g = 1.0; b = -(wl - 510) / (510 - 490);
+    } else if (wl >= 510 && wl < 580) {
+      r = (wl - 510) / (580 - 510); g = 1.0;
+    } else if (wl >= 580 && wl < 645) {
+      r = 1.0; g = -(wl - 645) / (645 - 580);
+    } else if (wl >= 645 && wl <= 740) {
+      r = 1.0;
+    }
+    if (wl >= 380 && wl < 420) factor = 0.3 + 0.7 * (wl - 380) / 40;
+    else if (wl >= 420 && wl <= 680) factor = 1.0;
+    else if (wl > 680 && wl <= 740) factor = 0.3 + 0.7 * (740 - wl) / 60;
+
+    const gamma = 0.8;
+    return [
+      r > 0 ? Math.round(255 * Math.pow(r * factor, gamma)) : 0,
+      g > 0 ? Math.round(255 * Math.pow(g * factor, gamma)) : 0,
+      b > 0 ? Math.round(255 * Math.pow(b * factor, gamma)) : 0
+    ];
+  }
+
+  function computePerceivedColor(geomOPD) {
+    let sumR = 0, sumG = 0, sumB = 0;
+    let whiteR = 0, whiteG = 0, whiteB = 0;
+
+    for (let wl = 380; wl <= 740; wl += 2) {
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const [r, g, b] = wavelengthToRGB(wl);
+      sumR += r * reflectance;
+      sumG += g * reflectance;
+      sumB += b * reflectance;
+      whiteR += r;
+      whiteG += g;
+      whiteB += b;
+    }
+
+    return {
+      R: Math.min(255, Math.round((sumR / whiteR) * 255 * 1.15)),
+      G: Math.min(255, Math.round((sumG / whiteG) * 255 * 1.15)),
+      B: Math.min(255, Math.round((sumB / whiteB) * 255 * 1.15))
+    };
+  }
+
+  function drawRayDiagram(d, n, thetaDeg, thetaRRad, perceivedRGB) {
+    const w = rayCanvas.width;
+    const h = rayCanvas.height;
+    rayCtx.clearRect(0, 0, w, h);
+
+    // Extended White Source spanning across the top-left
+    const gradSource = rayCtx.createLinearGradient(25, 22, 220, 22);
+    gradSource.addColorStop(0, 'rgba(255,255,255,0.15)');
+    gradSource.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    gradSource.addColorStop(1, 'rgba(255,255,255,0.15)');
+    rayCtx.fillStyle = gradSource;
+    rayCtx.fillRect(25, 24, 195, 12);
+    rayCtx.fillStyle = '#e2e8f0';
+    rayCtx.font = '11px sans-serif';
+    rayCtx.fillText('Extended White Light Source (Multiple Points)', 26, 16);
+
+    // Thin film
+    const filmTop = 185;
+    const filmThick = 28;
+    const filmBottom = filmTop + filmThick;
+
+    rayCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    rayCtx.fillRect(20, filmTop, w - 40, filmThick);
+    rayCtx.strokeStyle = '#38bdf8';
+    rayCtx.lineWidth = 1.5;
+    rayCtx.beginPath();
+    rayCtx.moveTo(20, filmTop);
+    rayCtx.lineTo(w - 20, filmTop);
+    rayCtx.moveTo(20, filmBottom);
+    rayCtx.lineTo(w - 20, filmBottom);
+    rayCtx.stroke();
+
+    rayCtx.fillStyle = '#94a3b8';
+    rayCtx.fillText(`Uniform Thin Film (n = ${n.toFixed(2)}, d = ${d} nm)`, 28, filmTop + 18);
+    rayCtx.fillText('Air (n = 1.00)', 28, filmBottom + 15);
+
+    // Observation point on film
+    const p1x = 215;
+    const p1y = filmTop;
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+
+    // Normal dashed line
+    rayCtx.setLineDash([4, 4]);
+    rayCtx.strokeStyle = '#64748b';
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, 45);
+    rayCtx.lineTo(p1x, filmBottom + 20);
+    rayCtx.stroke();
+    rayCtx.setLineDash([]);
+
+    // Observer arc path showing where the eye moves
+    const arcRadius = 132;
+    rayCtx.setLineDash([3, 4]);
+    rayCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    rayCtx.beginPath();
+    rayCtx.arc(p1x, p1y, arcRadius, -Math.PI / 2, -Math.PI / 2 + (75 * Math.PI) / 180);
+    rayCtx.stroke();
+    rayCtx.setLineDash([]);
+
+    // Active source point emitting ray at angle thetaDeg
+    const srcRayLen = 148;
+    const srcX = p1x - Math.sin(thetaRad) * srcRayLen;
+    const srcY = p1y - Math.cos(thetaRad) * srcRayLen;
+
+    // Highlight active point on extended source
+    rayCtx.fillStyle = '#ffffff';
+    rayCtx.beginPath();
+    rayCtx.arc(srcX, Math.max(30, srcY), 4, 0, Math.PI * 2);
+    rayCtx.fill();
+
+    // Incident white ray
+    rayCtx.strokeStyle = '#ffffff';
+    rayCtx.lineWidth = 2.2;
+    rayCtx.beginPath();
+    rayCtx.moveTo(srcX, Math.max(30, srcY));
+    rayCtx.lineTo(p1x, p1y);
+    rayCtx.stroke();
+
+    // Internal refracted ray
+    const dxFilm = Math.tan(thetaRRad) * filmThick;
+    const p2x = p1x + dxFilm;
+    const p2y = filmBottom;
+    const p3x = p2x + dxFilm;
+    const p3y = filmTop;
+
+    rayCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+    rayCtx.lineWidth = 1.6;
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, p1y);
+    rayCtx.lineTo(p2x, p2y);
+    rayCtx.lineTo(p3x, p3y);
+    rayCtx.stroke();
+
+    // Reflected rays reaching the moving eye
+    const colorStr = `rgb(${perceivedRGB.R}, ${perceivedRGB.G}, ${perceivedRGB.B})`;
+    const eyeX = p1x + Math.sin(thetaRad) * arcRadius;
+    const eyeY = p1y - Math.cos(thetaRad) * arcRadius;
+
+    rayCtx.strokeStyle = colorStr;
+    rayCtx.lineWidth = 2.4;
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, p1y);
+    rayCtx.lineTo(eyeX, eyeY);
+    rayCtx.moveTo(p3x, p3y);
+    rayCtx.lineTo(eyeX + (p3x - p1x) * 0.4, eyeY);
+    rayCtx.stroke();
+
+    // Draw Moving Eye at (eyeX, eyeY) facing p1
+    rayCtx.save();
+    rayCtx.translate(eyeX, eyeY);
+    rayCtx.rotate(thetaRad - Math.PI / 2);
+    rayCtx.fillStyle = '#f8fafc';
+    rayCtx.beginPath();
+    rayCtx.moveTo(-16, 0);
+    rayCtx.quadraticCurveTo(0, -11, 16, 0);
+    rayCtx.quadraticCurveTo(0, 11, -16, 0);
+    rayCtx.fill();
+
+    rayCtx.fillStyle = colorStr;
+    rayCtx.beginPath();
+    rayCtx.arc(-5, 0, 5.5, 0, Math.PI * 2);
+    rayCtx.fill();
+
+    rayCtx.fillStyle = '#090d16';
+    rayCtx.beginPath();
+    rayCtx.arc(-6, 0, 2.5, 0, Math.PI * 2);
+    rayCtx.fill();
+    rayCtx.restore();
+
+    rayCtx.fillStyle = '#f8fafc';
+    rayCtx.font = 'bold 11px sans-serif';
+    rayCtx.fillText(`Moving Eye (θi = ${thetaDeg.toFixed(1)}°)`, Math.min(w - 135, eyeX + 16), Math.max(24, eyeY - 4));
+  }
+
+  function drawEyeAndRainbowStrip(d, n, thetaDeg, perceivedRGB) {
+    const w = eyeCanvas.width;
+    const h = eyeCanvas.height;
+    eyeCtx.clearRect(0, 0, w, h);
+
+    // 1. Top Circular Field of View (Uniform color at current eye position)
+    const cx = w / 2;
+    const cy = 98;
+    const radius = 76;
+
+    eyeCtx.save();
+    eyeCtx.beginPath();
+    eyeCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    eyeCtx.clip();
+
+    const { R, G, B } = perceivedRGB;
+    const grad = eyeCtx.createRadialGradient(cx - 20, cy - 20, 8, cx, cy, radius);
+    grad.addColorStop(0, `rgb(${Math.min(255, R + 22)}, ${Math.min(255, G + 22)}, ${Math.min(255, B + 22)})`);
+    grad.addColorStop(0.75, `rgb(${R}, ${G}, ${B})`);
+    grad.addColorStop(1, `rgb(${Math.max(0, R - 25)}, ${Math.max(0, G - 25)}, ${Math.max(0, B - 25)})`);
+    eyeCtx.fillStyle = grad;
+    eyeCtx.fillRect(0, 0, w, h);
+    eyeCtx.restore();
+
+    eyeCtx.strokeStyle = '#475569';
+    eyeCtx.lineWidth = 2.5;
+    eyeCtx.beginPath();
+    eyeCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    eyeCtx.stroke();
+
+    eyeCtx.fillStyle = '#e2e8f0';
+    eyeCtx.font = '11px sans-serif';
+    eyeCtx.textAlign = 'center';
+    eyeCtx.fillText(`View at θi = ${thetaDeg.toFixed(1)}°`, cx, cy + radius + 16);
+
+    // 2. Bottom Iridescence Strip across all angles (0° to 75°)
+    const stripX = 24;
+    const stripW = w - 48;
+    const stripY = 212;
+    const stripH = 34;
+
+    for (let px = 0; px < stripW; px++) {
+      const angDeg = (px / stripW) * 75;
+      const angRad = (angDeg * Math.PI) / 180;
+      const sinR = Math.sin(angRad) / n;
+      const cosR = Math.sqrt(Math.max(0, 1 - sinR * sinR));
+      const opd = 2 * n * d * cosR;
+      const c = computePerceivedColor(opd);
+      eyeCtx.fillStyle = `rgb(${c.R}, ${c.G}, ${c.B})`;
+      eyeCtx.fillRect(stripX + px, stripY, 1.5, stripH);
+    }
+
+    eyeCtx.strokeStyle = '#64748b';
+    eyeCtx.lineWidth = 1.5;
+    eyeCtx.strokeRect(stripX, stripY, stripW, stripH);
+
+    // Current angle indicator on strip
+    const markerX = stripX + (thetaDeg / 75) * stripW;
+    eyeCtx.strokeStyle = '#ffffff';
+    eyeCtx.lineWidth = 2.5;
+    eyeCtx.beginPath();
+    eyeCtx.moveTo(markerX, stripY - 5);
+    eyeCtx.lineTo(markerX, stripY + stripH + 5);
+    eyeCtx.stroke();
+
+    eyeCtx.fillStyle = '#cbd5e1';
+    eyeCtx.font = '10px sans-serif';
+    eyeCtx.textAlign = 'left';
+    eyeCtx.fillText('0° (Longer λ)', stripX, stripY + stripH + 16);
+    eyeCtx.textAlign = 'right';
+    eyeCtx.fillText('75° (Shorter λ)', stripX + stripW, stripY + stripH + 16);
+  }
+
+  function drawSpectrum(geomOPD, normalOPD, thetaDeg) {
+    const w = specCanvas.width;
+    const h = specCanvas.height;
+    specCtx.clearRect(0, 0, w, h);
+
+    const padL = 48;
+    const padR = 20;
+    const padT = 18;
+    const padB = 32;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const minWL = 380;
+    const maxWL = 740;
+
+    // Fill area under current angle reflectance curve
+    for (let px = 0; px < plotW; px++) {
+      const wl = minWL + (px / plotW) * (maxWL - minWL);
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const [r, g, b] = wavelengthToRGB(wl);
+      const barH = reflectance * plotH;
+      specCtx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
+      specCtx.fillRect(padL + px, padT + (plotH - barH), 1.5, barH);
+    }
+
+    // Reference dashed curve at normal incidence (theta_i = 0) to visualize the blue-shift
+    if (thetaDeg > 1) {
+      specCtx.setLineDash([5, 4]);
+      specCtx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+      specCtx.lineWidth = 1.5;
+      specCtx.beginPath();
+      for (let px = 0; px <= plotW; px++) {
+        const wl = minWL + (px / plotW) * (maxWL - minWL);
+        const ref0 = Math.pow(Math.sin((Math.PI * normalOPD) / wl), 2);
+        const y = padT + plotH - ref0 * plotH;
+        if (px === 0) specCtx.moveTo(padL + px, y);
+        else specCtx.lineTo(padL + px, y);
+      }
+      specCtx.stroke();
+      specCtx.setLineDash([]);
+    }
+
+    // Solid white curve for current angle
+    specCtx.strokeStyle = '#ffffff';
+    specCtx.lineWidth = 2;
+    specCtx.beginPath();
+    for (let px = 0; px <= plotW; px++) {
+      const wl = minWL + (px / plotW) * (maxWL - minWL);
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const y = padT + plotH - reflectance * plotH;
+      if (px === 0) specCtx.moveTo(padL + px, y);
+      else specCtx.lineTo(padL + px, y);
+    }
+    specCtx.stroke();
+
+    // Axes
+    specCtx.strokeStyle = '#64748b';
+    specCtx.lineWidth = 1;
+    specCtx.beginPath();
+    specCtx.moveTo(padL, padT);
+    specCtx.lineTo(padL, padT + plotH);
+    specCtx.lineTo(padL + plotW, padT + plotH);
+    specCtx.stroke();
+
+    // Labels
+    specCtx.fillStyle = '#cbd5e1';
+    specCtx.font = '11px sans-serif';
+    specCtx.textAlign = 'center';
+    for (let wl = 400; wl <= 700; wl += 50) {
+      const x = padL + ((wl - minWL) / (maxWL - minWL)) * plotW;
+      specCtx.fillText(`${wl} nm`, x, padT + plotH + 18);
+    }
+    specCtx.textAlign = 'right';
+    specCtx.fillText('100%', padL - 8, padT + 8);
+    specCtx.fillText('0%', padL - 8, padT + plotH);
+  }
+
+  function updatePeakTags(geomOPD) {
+    peakTags.innerHTML = '';
+    const peaks = [];
+    for (let m = 1; m <= 12; m++) {
+      const wl = geomOPD / (m - 0.5);
+      if (wl >= 380 && wl <= 740) {
+        peaks.push({ m, wl: Math.round(wl) });
+      }
+    }
+    if (peaks.length === 0) {
+      peakTags.innerHTML = '<span style="font-size:0.78rem;color:#94a3b8;">None in visible band</span>';
+      return;
+    }
+    peaks.forEach(p => {
+      const [r, g, b] = wavelengthToRGB(p.wl);
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      tag.style.color = lum < 110 ? '#ffffff' : '#000000';
+      tag.textContent = `m=${p.m}: ${p.wl} nm`;
+      peakTags.appendChild(tag);
+    });
+  }
+
+  function update() {
+    const thetaDeg = parseFloat(sliderTheta.value);
+    const d = parseFloat(sliderD.value);
+    const n = parseFloat(sliderN.value);
+
+    valTheta.textContent = `${thetaDeg.toFixed(1)}°`;
+    valD.textContent = `${d} nm`;
+    valN.textContent = `${n.toFixed(2)}`;
+
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+    const sinThetaR = Math.sin(thetaRad) / n;
+    const thetaRRad = Math.asin(sinThetaR);
+    const thetaRDeg = (thetaRRad * 180) / Math.PI;
+    const cosThetaR = Math.cos(thetaRRad);
+
+    const normalOPD = 2 * n * d;
+    const geomOPD = normalOPD * cosThetaR;
+    const pctDrop = ((1 - cosThetaR) * 100).toFixed(1);
+
+    outThetaR.textContent = `${thetaRDeg.toFixed(1)}°`;
+    outCos.textContent = cosThetaR.toFixed(3);
+    outOpd.textContent = `${Math.round(geomOPD)} nm`;
+
+    if (thetaDeg < 3) {
+      outShift.textContent = 'Baseline (Longest λ)';
+    } else {
+      outShift.textContent = `Blue-shifted (-${pctDrop}% Δ)`;
+    }
+
+    const perceivedRGB = computePerceivedColor(geomOPD);
+    drawRayDiagram(d, n, thetaDeg, thetaRRad, perceivedRGB);
+    drawEyeAndRainbowStrip(d, n, thetaDeg, perceivedRGB);
+    drawSpectrum(geomOPD, normalOPD, thetaDeg);
+    updatePeakTags(geomOPD);
+  }
+
+  sliderTheta.addEventListener('input', () => {
+    if (sweeping) toggleSweep();
+    update();
+  });
+  sliderD.addEventListener('input', update);
+  sliderN.addEventListener('input', update);
+
+  update();
+</script>
+</body>
+</html>
