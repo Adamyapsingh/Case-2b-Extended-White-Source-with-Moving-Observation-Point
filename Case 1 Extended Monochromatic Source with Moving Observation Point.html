@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Haidinger Fringes Simulation: Extended Monochromatic Source & Moving Observation Point</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  header h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .control-group {
+    margin-bottom: 16px;
+  }
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    margin-bottom: 5px;
+  }
+  .control-val {
+    font-weight: 600;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .preset-btn {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.76rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: #172554;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.84rem;
+    margin-top: 8px;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .readout-row:last-child { border-bottom: none; }
+  .visuals-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .top-visuals {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 720px) {
+    .top-visuals { grid-template-columns: 1fr; }
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #070b14;
+    border: 1px solid var(--border);
+  }
+  .screen-canvas {
+    cursor: crosshair;
+  }
+  .caption {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Haidinger Fringes (Fringes of Equal Inclination)</h1>
+    <p>Extended monochromatic source illuminating a uniform thin film (d). A converging lens focuses parallel rays of equal inclination (&theta;<sub>i</sub>) onto rings at its focal plane.</p>
+  </header>
+
+  <div class="grid">
+    <!-- Controls Panel -->
+    <div class="card">
+      <h2>Optical Parameters</h2>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Wavelength (&lambda;)</span>
+          <span class="control-val" id="val-wl">546 nm (Mercury Green)</span>
+        </div>
+        <input type="range" id="slider-wl" min="400" max="700" step="1" value="546">
+        <div class="presets">
+          <button class="preset-btn" onclick="setWL(436)">436 nm (Hg Blue)</button>
+          <button class="preset-btn" onclick="setWL(546)">546 nm (Hg Green)</button>
+          <button class="preset-btn" onclick="setWL(589)">589 nm (Na Yellow)</button>
+          <button class="preset-btn" onclick="setWL(633)">633 nm (He-Ne Red)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Film Thickness (d)</span>
+          <span class="control-val" id="val-d">8.0 &mu;m</span>
+        </div>
+        <input type="range" id="slider-d" min="1.0" max="25.0" step="0.1" value="8.0">
+        <div class="presets">
+          <button class="preset-btn" onclick="setD(2.5)">2.5 &mu;m (Wide Rings)</button>
+          <button class="preset-btn" onclick="setD(8.0)">8.0 &mu;m (Medium)</button>
+          <button class="preset-btn" onclick="setD(18.0)">18.0 &mu;m (Dense Rings)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Refractive Index (n)</span>
+          <span class="control-val" id="val-n">1.50 (Glass)</span>
+        </div>
+        <input type="range" id="slider-n" min="1.00" max="2.20" step="0.01" value="1.50">
+        <div class="presets">
+          <button class="preset-btn" onclick="setN(1.00)">Air Gap (1.00)</button>
+          <button class="preset-btn" onclick="setN(1.33)">Water (1.33)</button>
+          <button class="preset-btn" onclick="setN(1.50)">Glass (1.50)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Observation Angle (&theta;<sub>i</sub>)</span>
+          <span class="control-val" id="val-theta">0.0&deg; (Center)</span>
+        </div>
+        <input type="range" id="slider-theta" min="0" max="35" step="0.1" value="0">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-bright-center">
+          <span>Force Bright Center (&theta;<sub>i</sub> = 0 constructive)</span>
+        </label>
+      </div>
+
+      <div class="readout-box">
+        <div class="readout-row">
+          <span>Refraction Angle (&theta;<sub>r</sub>):</span>
+          <strong id="out-thetar">0.0&deg;</strong>
+        </div>
+        <div class="readout-row">
+          <span>Radial Position (r = f tan&theta;<sub>i</sub>):</span>
+          <strong id="out-rad">0.0 mm</strong>
+        </div>
+        <div class="readout-row">
+          <span>Optical Path Diff (&Delta;):</span>
+          <strong id="out-opd">24.27 &mu;m</strong>
+        </div>
+        <div class="readout-row">
+          <span>Interference Order (m):</span>
+          <strong id="out-order">44.50</strong>
+        </div>
+        <div class="readout-row">
+          <span>State at Probe Point:</span>
+          <span id="out-state" class="badge">Constructive</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visuals Column -->
+    <div class="visuals-col">
+      <div class="top-visuals">
+        <div class="card">
+          <h2>Optical Setup &amp; Lens Focusing (Localized at &infin;)</h2>
+          <canvas id="setupCanvas" width="460" height="310"></canvas>
+          <div class="caption">Parallel reflected rays at angle &theta;<sub>i</sub> are focused by the lens to radius r = f&middot;tan(&theta;<sub>i</sub>) on the focal plane.</div>
+        </div>
+
+        <div class="card">
+          <h2>Focal Plane Pattern (Click/Drag Probe)</h2>
+          <canvas id="ringCanvas" width="310" height="310" class="screen-canvas"></canvas>
+          <div class="caption">Click or drag anywhere on the focal plane screen to move the observation point across rings.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Radial Intensity Profile I(&theta;<sub>i</sub>) Across Focal Plane</h2>
+        <canvas id="profileCanvas" width="790" height="190"></canvas>
+        <div class="caption">Bright rings occur when 2nd cos(&theta;<sub>r</sub>) + &lambda;/2 = m&lambda;. Notice rings crowd closer together as &theta;<sub>i</sub> increases.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sliderWL = document.getElementById('slider-wl');
+  const sliderD = document.getElementById('slider-d');
+  const sliderN = document.getElementById('slider-n');
+  const sliderTheta = document.getElementById('slider-theta');
+  const chkBrightCenter = document.getElementById('chk-bright-center');
+
+  const valWL = document.getElementById('val-wl');
+  const valD = document.getElementById('val-d');
+  const valN = document.getElementById('val-n');
+  const valTheta = document.getElementById('val-theta');
+
+  const outThetaR = document.getElementById('out-thetar');
+  const outRad = document.getElementById('out-rad');
+  const outOpd = document.getElementById('out-opd');
+  const outOrder = document.getElementById('out-order');
+  const outState = document.getElementById('out-state');
+
+  const setupCanvas = document.getElementById('setupCanvas');
+  const setupCtx = setupCanvas.getContext('2d');
+
+  const ringCanvas = document.getElementById('ringCanvas');
+  const ringCtx = ringCanvas.getContext('2d');
+
+  const profileCanvas = document.getElementById('profileCanvas');
+  const profileCtx = profileCanvas.getContext('2d');
+
+  const MAX_THETA_DEG = 35;
+  const FOCAL_LENGTH_MM = 100; // 100 mm lens focal length for readout scale
+
+  function setWL(v) { sliderWL.value = v; update(); }
+  function setD(v) { sliderD.value = v; update(); }
+  function setN(v) { sliderN.value = v; update(); }
+
+  function wavelengthToRGB(wl) {
+    let r = 0, g = 0, b = 0, factor = 0;
+    if (wl >= 380 && wl < 440) {
+      r = -(wl - 440) / (440 - 380); b = 1.0;
+    } else if (wl >= 440 && wl < 490) {
+      g = (wl - 440) / (490 - 440); b = 1.0;
+    } else if (wl >= 490 && wl < 510) {
+      g = 1.0; b = -(wl - 510) / (510 - 490);
+    } else if (wl >= 510 && wl < 580) {
+      r = (wl - 510) / (580 - 510); g = 1.0;
+    } else if (wl >= 580 && wl < 645) {
+      r = 1.0; g = -(wl - 645) / (645 - 580);
+    } else if (wl >= 645 && wl <= 740) {
+      r = 1.0;
+    }
+    if (wl >= 380 && wl < 420) factor = 0.3 + 0.7 * (wl - 380) / 40;
+    else if (wl >= 420 && wl <= 680) factor = 1.0;
+    else if (wl > 680 && wl <= 740) factor = 0.3 + 0.7 * (740 - wl) / 60;
+
+    const gamma = 0.8;
+    return [
+      r > 0 ? Math.round(255 * Math.pow(r * factor, gamma)) : 0,
+      g > 0 ? Math.round(255 * Math.pow(g * factor, gamma)) : 0,
+      b > 0 ? Math.round(255 * Math.pow(b * factor, gamma)) : 0
+    ];
+  }
+
+  // Compute effective thickness (if user checks "Force Bright Center", snap d slightly to nearest half-integer order at theta=0)
+  function getEffectiveD(d_um, wl_nm, n, forceBright) {
+    if (!forceBright) return d_um;
+    const wl_um = wl_nm / 1000;
+    // Constructive at theta=0: 2*n*d + wl/2 = m*wl => 2*n*d / wl = m - 0.5
+    const currentHalfOrder = (2 * n * d_um) / wl_um;
+    const targetHalfOrder = Math.round(currentHalfOrder - 0.5) + 0.5;
+    return (targetHalfOrder * wl_um) / (2 * n);
+  }
+
+  // Normalized intensity [0, 1] at incidence angle thetaDeg
+  function getIntensity(thetaDeg, d_um, wl_nm, n) {
+    const wl_um = wl_nm / 1000;
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+    const sinThetaR = Math.sin(thetaRad) / n;
+    const cosThetaR = Math.sqrt(Math.max(0, 1 - sinThetaR * sinThetaR));
+    // Phase difference including pi (lambda/2) reflection shift
+    // Bright when 2*n*d*cos(theta_r) = (m - 0.5)*lambda => sin^2(pi * 2*n*d*cos(theta_r) / lambda) = 1
+    const phase = (Math.PI * 2 * n * d_um * cosThetaR) / wl_um;
+    return Math.pow(Math.sin(phase), 2);
+  }
+
+  function drawSetupDiagram(wl_nm, n, thetaDeg, rgb) {
+    const w = setupCanvas.width;
+    const h = setupCanvas.height;
+    setupCtx.clearRect(0, 0, w, h);
+
+    const [R, G, B] = rgb;
+    const colorStr = `rgb(${R}, ${G}, ${B})`;
+    const glowStr = `rgba(${R}, ${G}, ${B}, 0.25)`;
+
+    // 1. Uniform Thin Film (Vertical orientation on left so lens/screen sit horizontally on right)
+    const filmX = 55;
+    const filmW = 24;
+    const filmY = 35;
+    const filmH = 240;
+
+    setupCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    setupCtx.fillRect(filmX, filmY, filmW, filmH);
+    setupCtx.strokeStyle = '#38bdf8';
+    setupCtx.lineWidth = 1.5;
+    setupCtx.strokeRect(filmX, filmY, filmW, filmH);
+
+    setupCtx.fillStyle = '#94a3b8';
+    setupCtx.font = '11px sans-serif';
+    setupCtx.fillText('Uniform Film', 34, 24);
+    setupCtx.fillText(`(n=${n.toFixed(2)})`, 40, filmY + filmH + 15);
+
+    // 2. Extended Monochromatic Source (top-middle emitting rays down-left onto film)
+    const srcX1 = 115, srcY1 = 22;
+    const srcX2 = 225, srcY2 = 22;
+    setupCtx.strokeStyle = colorStr;
+    setupCtx.lineWidth = 6;
+    setupCtx.beginPath();
+    setupCtx.moveTo(srcX1, srcY1);
+    setupCtx.lineTo(srcX2, srcY2);
+    setupCtx.stroke();
+
+    setupCtx.fillStyle = '#e2e8f0';
+    setupCtx.font = '11px sans-serif';
+    setupCtx.fillText('Extended Monochromatic Source', 95, 13);
+
+    // Optical Axis (horizontal normal to film through center of lens)
+    const axisY = 175;
+    const lensX = 285;
+    const screenX = 415; // Focal plane at distance f = screenX - lensX
+
+    setupCtx.setLineDash([4, 4]);
+    setupCtx.strokeStyle = '#475569';
+    setupCtx.lineWidth = 1;
+    setupCtx.beginPath();
+    setupCtx.moveTo(30, axisY);
+    setupCtx.lineTo(screenX + 15, axisY);
+    setupCtx.stroke();
+    setupCtx.setLineDash([]);
+
+    // 3. Converging Lens
+    setupCtx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+    setupCtx.strokeStyle = '#94a3b8';
+    setupCtx.lineWidth = 1.8;
+    setupCtx.beginPath();
+    setupCtx.moveTo(lensX, axisY - 82);
+    setupCtx.quadraticCurveTo(lensX + 16, axisY, lensX, axisY + 82);
+    setupCtx.quadraticCurveTo(lensX - 16, axisY, lensX, axisY - 82);
+    setupCtx.fill();
+    setupCtx.stroke();
+    setupCtx.fillStyle = '#cbd5e1';
+    setupCtx.fillText('Converging Lens', lensX - 42, axisY + 98);
+
+    // 4. Focal Plane Screen
+    setupCtx.strokeStyle = '#e2e8f0';
+    setupCtx.lineWidth = 3;
+    setupCtx.beginPath();
+    setupCtx.moveTo(screenX, axisY - 85);
+    setupCtx.lineTo(screenX, axisY + 85);
+    setupCtx.stroke();
+    setupCtx.fillText('Focal Plane', screenX - 30, axisY + 98);
+    setupCtx.fillStyle = '#94a3b8';
+    setupCtx.fillText('f', (lensX + screenX) / 2 - 3, axisY + 14);
+
+    // 5. Trace two parallel reflected rays at inclination angle thetaDeg
+    // Visual angle scaled slightly so 0-35 deg fits cleanly inside lens aperture
+    const visualAngle = ((thetaDeg / MAX_THETA_DEG) * 28 * Math.PI) / 180;
+    const tanA = Math.tan(visualAngle);
+
+    // Ray 1 hits film at y1, Ray 2 hits film at y2
+    const y1 = axisY - 12;
+    const y2 = axisY + 28;
+    const filmRight = filmX + filmW;
+
+    // Focal point on screen: yFocus = axisY - f * tan(visualAngle)
+    const fDist = screenX - lensX;
+    const yFocus = axisY - fDist * tanA;
+
+    // Incident rays coming from extended source down-left at angle visualAngle
+    setupCtx.strokeStyle = glowStr;
+    setupCtx.lineWidth = 1.5;
+    [y1, y2].forEach((hy, idx) => {
+      const incLen = 75;
+      const sx = filmRight + Math.cos(visualAngle) * incLen;
+      const sy = hy - Math.sin(visualAngle) * incLen;
+      setupCtx.beginPath();
+      setupCtx.moveTo(sx, sy);
+      setupCtx.lineTo(filmRight, hy);
+      setupCtx.stroke();
+    });
+
+    // Reflected parallel rays from filmRight to lensX, then converging to (screenX, yFocus)
+    setupCtx.strokeStyle = colorStr;
+    setupCtx.lineWidth = 2;
+    [y1, y2].forEach((hy) => {
+      const yAtLens = hy - (lensX - filmRight) * tanA;
+      setupCtx.beginPath();
+      setupCtx.moveTo(filmRight, hy);
+      setupCtx.lineTo(lensX, yAtLens);
+      setupCtx.lineTo(screenX, yFocus);
+      setupCtx.stroke();
+    });
+
+    // Highlight focal spot on screen
+    setupCtx.fillStyle = '#ffffff';
+    setupCtx.beginPath();
+    setupCtx.arc(screenX, yFocus, 4, 0, Math.PI * 2);
+    setupCtx.fill();
+    setupCtx.strokeStyle = colorStr;
+    setupCtx.lineWidth = 2;
+    setupCtx.beginPath();
+    setupCtx.arc(screenX, yFocus, 7, 0, Math.PI * 2);
+    setupCtx.stroke();
+
+    // Angle label
+    setupCtx.fillStyle = '#f8fafc';
+    setupCtx.font = '11px sans-serif';
+    setupCtx.fillText(`θi = ${thetaDeg.toFixed(1)}°`, filmRight + 18, y1 - 14);
+  }
+
+  function drawHaidingerRings(d_um, wl_nm, n, thetaDeg, rgb) {
+    const w = ringCanvas.width;
+    const h = ringCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const maxR = w / 2 - 12;
+
+    const imgData = ringCtx.createImageData(w, h);
+    const data = imgData.data;
+
+    const [R, G, B] = rgb;
+    const maxTan = Math.tan((MAX_THETA_DEG * Math.PI) / 180);
+
+    // Precompute radial lookup table for fast, smooth rendering
+    const maxPixelR = Math.ceil(Math.sqrt(cx * cx + cy * cy));
+    const radialIntensity = new Float32Array(maxPixelR + 1);
+
+    for (let pr = 0; pr <= maxPixelR; pr++) {
+      if (pr > maxR) {
+        radialIntensity[pr] = -1;
+        continue;
+      }
+      // r = f * tan(theta_i) => tan(theta_i) = (pr / maxR) * maxTan
+      const tanTheta = (pr / maxR) * maxTan;
+      const thDeg = (Math.atan(tanTheta) * 180) / Math.PI;
+      radialIntensity[pr] = getIntensity(thDeg, d_um, wl_nm, n);
+    }
+
+    for (let y = 0; y < h; y++) {
+      const dy = y - cy;
+      for (let x = 0; x < w; x++) {
+        const dx = x - cx;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const idx = (y * w + x) * 4;
+
+        if (dist > maxR) {
+          data[idx] = 7;
+          data[idx + 1] = 11;
+          data[idx + 2] = 20;
+          data[idx + 3] = 255;
+        } else {
+          // Linear interpolation between integer radii for anti-aliased rings
+          const r0 = Math.floor(dist);
+          const frac = dist - r0;
+          const I = radialIntensity[r0] * (1 - frac) + (radialIntensity[r0 + 1] >= 0 ? radialIntensity[r0 + 1] : radialIntensity[r0]) * frac;
+
+          data[idx] = Math.round(R * I);
+          data[idx + 1] = Math.round(G * I);
+          data[idx + 2] = Math.round(B * I);
+          data[idx + 3] = 255;
+        }
+      }
+    }
+
+    ringCtx.putImageData(imgData, 0, 0);
+
+    // Crosshair & Probe ring for selected thetaDeg
+    ringCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ringCtx.lineWidth = 1;
+    ringCtx.beginPath();
+    ringCtx.moveTo(cx - maxR, cy);
+    ringCtx.lineTo(cx + maxR, cy);
+    ringCtx.moveTo(cx, cy - maxR);
+    ringCtx.lineTo(cx, cy + maxR);
+    ringCtx.stroke();
+
+    // Outer aperture border
+    ringCtx.strokeStyle = '#475569';
+    ringCtx.lineWidth = 2;
+    ringCtx.beginPath();
+    ringCtx.arc(cx, cy, maxR, 0, Math.PI * 2);
+    ringCtx.stroke();
+
+    // Selected inclination ring & observer probe dot
+    const probeR = (Math.tan((thetaDeg * Math.PI) / 180) / maxTan) * maxR;
+    ringCtx.setLineDash([4, 3]);
+    ringCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ringCtx.lineWidth = 1.5;
+    ringCtx.beginPath();
+    ringCtx.arc(cx, cy, probeR, 0, Math.PI * 2);
+    ringCtx.stroke();
+    ringCtx.setLineDash([]);
+
+    // Probe dot on horizontal axis
+    const px = cx + probeR;
+    const py = cy;
+    ringCtx.fillStyle = '#ffffff';
+    ringCtx.beginPath();
+    ringCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+    ringCtx.fill();
+    ringCtx.strokeStyle = '#0f172a';
+    ringCtx.lineWidth = 1.5;
+    ringCtx.stroke();
+  }
+
+  function drawIntensityProfile(d_um, wl_nm, n, thetaDeg, rgb) {
+    const w = profileCanvas.width;
+    const h = profileCanvas.height;
+    profileCtx.clearRect(0, 0, w, h);
+
+    const padL = 48;
+    const padR = 22;
+    const padT = 18;
+    const padB = 32;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const [R, G, B] = rgb;
+    const colorStr = `rgb(${R}, ${G}, ${B})`;
+
+    // Gradient fill under curve
+    const grad = profileCtx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, `rgba(${R}, ${G}, ${B}, 0.55)`);
+    grad.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0.04)`);
+
+    profileCtx.beginPath();
+    profileCtx.moveTo(padL, padT + plotH);
+    for (let px = 0; px <= plotW; px++) {
+      const th = (px / plotW) * MAX_THETA_DEG;
+      const I = getIntensity(th, d_um, wl_nm, n);
+      const y = padT + plotH - I * plotH;
+      profileCtx.lineTo(padL + px, y);
+    }
+    profileCtx.lineTo(padL + plotW, padT + plotH);
+    profileCtx.closePath();
+    profileCtx.fillStyle = grad;
+    profileCtx.fill();
+
+    // Curve stroke
+    profileCtx.strokeStyle = colorStr;
+    profileCtx.lineWidth = 2;
+    profileCtx.beginPath();
+    for (let px = 0; px <= plotW; px++) {
+      const th = (px / plotW) * MAX_THETA_DEG;
+      const I = getIntensity(th, d_um, wl_nm, n);
+      const y = padT + plotH - I * plotH;
+      if (px === 0) profileCtx.moveTo(padL + px, y);
+      else profileCtx.lineTo(padL + px, y);
+    }
+    profileCtx.stroke();
+
+    // Axes
+    profileCtx.strokeStyle = '#64748b';
+    profileCtx.lineWidth = 1;
+    profileCtx.beginPath();
+    profileCtx.moveTo(padL, padT);
+    profileCtx.lineTo(padL, padT + plotH);
+    profileCtx.lineTo(padL + plotW, padT + plotH);
+    profileCtx.stroke();
+
+    // Probe vertical marker
+    const probeX = padL + (thetaDeg / MAX_THETA_DEG) * plotW;
+    const probeI = getIntensity(thetaDeg, d_um, wl_nm, n);
+    const probeY = padT + plotH - probeI * plotH;
+
+    profileCtx.setLineDash([4, 3]);
+    profileCtx.strokeStyle = '#ffffff';
+    profileCtx.beginPath();
+    profileCtx.moveTo(probeX, padT);
+    profileCtx.lineTo(probeX, padT + plotH);
+    profileCtx.stroke();
+    profileCtx.setLineDash([]);
+
+    profileCtx.fillStyle = '#ffffff';
+    profileCtx.beginPath();
+    profileCtx.arc(probeX, probeY, 4.5, 0, Math.PI * 2);
+    profileCtx.fill();
+
+    // Labels
+    profileCtx.fillStyle = '#cbd5e1';
+    profileCtx.font = '11px sans-serif';
+    profileCtx.textAlign = 'center';
+    for (let deg = 0; deg <= MAX_THETA_DEG; deg += 5) {
+      const x = padL + (deg / MAX_THETA_DEG) * plotW;
+      profileCtx.fillText(`${deg}°`, x, padT + plotH + 18);
+    }
+    profileCtx.textAlign = 'right';
+    profileCtx.fillText('Max (1.0)', padL - 6, padT + 8);
+    profileCtx.fillText('0.0', padL - 6, padT + plotH);
+  }
+
+  function update() {
+    const wl_nm = parseFloat(sliderWL.value);
+    const rawD_um = parseFloat(sliderD.value);
+    const n = parseFloat(sliderN.value);
+    const thetaDeg = parseFloat(sliderTheta.value);
+    const forceBright = chkBrightCenter.checked;
+
+    const d_um = getEffectiveD(rawD_um, wl_nm, n, forceBright);
+
+    valWL.textContent = `${wl_nm} nm`;
+    valD.textContent = `${d_um.toFixed(2)} μm`;
+    valN.textContent = `${n.toFixed(2)}`;
+    valTheta.textContent = thetaDeg === 0 ? '0.0° (Center)' : `${thetaDeg.toFixed(1)}°`;
+
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+    const sinThetaR = Math.sin(thetaRad) / n;
+    const thetaRRad = Math.asin(sinThetaR);
+    const thetaRDeg = (thetaRRad * 180) / Math.PI;
+
+    const wl_um = wl_nm / 1000;
+    const opd_um = 2 * n * d_um * Math.cos(thetaRRad) + wl_um / 2;
+    const orderM = opd_um / wl_um;
+    const radialMM = FOCAL_LENGTH_MM * Math.tan(thetaRad);
+    const intensity = getIntensity(thetaDeg, d_um, wl_nm, n);
+
+    outThetaR.textContent = `${thetaRDeg.toFixed(2)}°`;
+    outRad.textContent = `${radialMM.toFixed(1)} mm (f=100mm)`;
+    outOpd.textContent = `${opd_um.toFixed(3)} μm`;
+    outOrder.textContent = `${orderM.toFixed(2)}`;
+
+    if (intensity > 0.85) {
+      outState.textContent = 'Bright Fringe (Constructive)';
+      outState.style.background = '#166534';
+      outState.style.color = '#dcfce7';
+    } else if (intensity < 0.15) {
+      outState.textContent = 'Dark Fringe (Destructive)';
+      outState.style.background = '#7f1d1d';
+      outState.style.color = '#fee2e2';
+    } else {
+      outState.textContent = `Intermediate (${Math.round(intensity * 100)}%)`;
+      outState.style.background = '#334155';
+      outState.style.color = '#f8fafc';
+    }
+
+    const rgb = wavelengthToRGB(wl_nm);
+    drawSetupDiagram(wl_nm, n, thetaDeg, rgb);
+    drawHaidingerRings(d_um, wl_nm, n, thetaDeg, rgb);
+    drawIntensityProfile(d_um, wl_nm, n, thetaDeg, rgb);
+  }
+
+  // Interactive click/drag on Focal Plane Canvas to move observation point
+  let isDragging = false;
+  function handleScreenPointer(e) {
+    const rect = ringCanvas.getBoundingClientRect();
+    const scaleX = ringCanvas.width / rect.width;
+    const scaleY = ringCanvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
+
+    const cx = ringCanvas.width / 2;
+    const cy = ringCanvas.height / 2;
+    const maxR = ringCanvas.width / 2 - 12;
+    const dist = Math.min(maxR, Math.sqrt((x - cx) ** 2 + (y - cy) ** 2));
+
+    const maxTan = Math.tan((MAX_THETA_DEG * Math.PI) / 180);
+    const tanTheta = (dist / maxR) * maxTan;
+    const newThetaDeg = (Math.atan(tanTheta) * 180) / Math.PI;
+
+    sliderTheta.value = Math.min(MAX_THETA_DEG, Math.max(0, newThetaDeg)).toFixed(1);
+    update();
+  }
+
+  ringCanvas.addEventListener('mousedown', (e) => { isDragging = true; handleScreenPointer(e); });
+  window.addEventListener('mousemove', (e) => { if (isDragging) handleScreenPointer(e); });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  sliderWL.addEventListener('input', update);
+  sliderD.addEventListener('input', update);
+  sliderN.addEventListener('input', update);
+  sliderTheta.addEventListener('input', update);
+  chkBrightCenter.addEventListener('change', update);
+
+  update();
+</script>
+</body>
+</html>
