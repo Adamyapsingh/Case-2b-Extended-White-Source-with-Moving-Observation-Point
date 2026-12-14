@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thin-Film Interference Simulation: Extended White Source & Fixed Observer</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  header h1 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: 4px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .control-group {
+    margin-bottom: 18px;
+  }
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+  .control-val {
+    font-weight: 600;
+    color: #38bdf8;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .preset-btn {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .preset-btn:hover {
+    border-color: var(--accent);
+    background: #172554;
+  }
+  .readout-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.85rem;
+    margin-top: 10px;
+  }
+  .readout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .readout-row:last-child { border-bottom: none; }
+  .visuals-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .top-visuals {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 680px) {
+    .top-visuals { grid-template-columns: 1fr; }
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #090d16;
+    border: 1px solid var(--border);
+  }
+  .eye-view-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+  }
+  .caption {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+  .wavelength-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .tag {
+    font-size: 0.78rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #000;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Thin-Film Interference: Extended White Light &amp; Fixed Observer</h1>
+    <p>Fixed viewing angle (&theta;<sub>i</sub>) and uniform thickness (d) lock the optical path difference, filtering white light into a uniform perceived color patch.</p>
+  </header>
+
+  <div class="grid">
+    <!-- Controls Panel -->
+    <div class="card">
+      <h2>Parameters</h2>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Film Thickness (d)</span>
+          <span class="control-val" id="val-d">250 nm</span>
+        </div>
+        <input type="range" id="slider-d" min="10" max="1500" step="5" value="250">
+        <div class="presets">
+          <button class="preset-btn" onclick="setThickness(20)">20 nm (Black Film)</button>
+          <button class="preset-btn" onclick="setThickness(110)">110 nm (1st Order)</button>
+          <button class="preset-btn" onclick="setThickness(250)">250 nm (Vivid Color)</button>
+          <button class="preset-btn" onclick="setThickness(420)">420 nm (2nd Order)</button>
+          <button class="preset-btn" onclick="setThickness(1300)">1300 nm (Washed White)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Refractive Index (n)</span>
+          <span class="control-val" id="val-n">1.33 (Soap/Water)</span>
+        </div>
+        <input type="range" id="slider-n" min="1.20" max="2.40" step="0.01" value="1.33">
+        <div class="presets">
+          <button class="preset-btn" onclick="setIndex(1.33)">Soap Film (1.33)</button>
+          <button class="preset-btn" onclick="setIndex(1.46)">Oil Slick (1.46)</button>
+          <button class="preset-btn" onclick="setIndex(1.52)">Glass (1.52)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <span>Viewing Angle (&theta;<sub>i</sub>)</span>
+          <span class="control-val" id="val-theta">20&deg;</span>
+        </div>
+        <input type="range" id="slider-theta" min="0" max="75" step="1" value="20">
+      </div>
+
+      <div class="readout-box">
+        <div class="readout-row">
+          <span>Refraction Angle (&theta;<sub>r</sub>):</span>
+          <strong id="out-thetar">14.9&deg;</strong>
+        </div>
+        <div class="readout-row">
+          <span>Geometric Path (2nd cos&theta;<sub>r</sub>):</span>
+          <strong id="out-opd">643 nm</strong>
+        </div>
+        <div class="readout-row">
+          <span>Phase Shift at Top Surface:</span>
+          <strong>&lambda; / 2 (180&deg;)</strong>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px;">
+        <div style="font-size: 0.85rem; color: var(--muted);">Constructive Peaks in Visible Range:</div>
+        <div class="wavelength-tags" id="peak-tags"></div>
+      </div>
+    </div>
+
+    <!-- Visuals Column -->
+    <div class="visuals-col">
+      <div class="top-visuals">
+        <div class="card">
+          <h2>Ray Geometry (Fixed Eye)</h2>
+          <canvas id="rayCanvas" width="440" height="270"></canvas>
+          <div class="caption">Extended white source supplies rays at exact angle &theta;<sub>i</sub> across the pupil's field of view.</div>
+        </div>
+
+        <div class="card">
+          <h2>What Your Eye Sees</h2>
+          <div class="eye-view-wrapper">
+            <canvas id="eyeCanvas" width="270" height="270"></canvas>
+            <div class="caption" id="color-desc">Uniform perceived color patch</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Reflected Visible Spectrum Intensity (380 nm &ndash; 740 nm)</h2>
+        <canvas id="specCanvas" width="740" height="210"></canvas>
+        <div class="caption">Constructive condition: 2nd cos(&theta;<sub>r</sub>) = (m &minus; &frac12;)&lambda; &nbsp;|&nbsp; Destructive condition: 2nd cos(&theta;<sub>r</sub>) = m&lambda;</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const sliderD = document.getElementById('slider-d');
+  const sliderN = document.getElementById('slider-n');
+  const sliderTheta = document.getElementById('slider-theta');
+
+  const valD = document.getElementById('val-d');
+  const valN = document.getElementById('val-n');
+  const valTheta = document.getElementById('val-theta');
+
+  const outThetaR = document.getElementById('out-thetar');
+  const outOpd = document.getElementById('out-opd');
+  const peakTags = document.getElementById('peak-tags');
+  const colorDesc = document.getElementById('color-desc');
+
+  const rayCanvas = document.getElementById('rayCanvas');
+  const rayCtx = rayCanvas.getContext('2d');
+
+  const eyeCanvas = document.getElementById('eyeCanvas');
+  const eyeCtx = eyeCanvas.getContext('2d');
+
+  const specCanvas = document.getElementById('specCanvas');
+  const specCtx = specCanvas.getContext('2d');
+
+  function setThickness(val) {
+    sliderD.value = val;
+    update();
+  }
+
+  function setIndex(val) {
+    sliderN.value = val;
+    update();
+  }
+
+  // Approximate wavelength (nm) to RGB (0-255)
+  function wavelengthToRGB(wl) {
+    let r = 0, g = 0, b = 0, factor = 0;
+    if (wl >= 380 && wl < 440) {
+      r = -(wl - 440) / (440 - 380);
+      g = 0.0;
+      b = 1.0;
+    } else if (wl >= 440 && wl < 490) {
+      r = 0.0;
+      g = (wl - 440) / (490 - 440);
+      b = 1.0;
+    } else if (wl >= 490 && wl < 510) {
+      r = 0.0;
+      g = 1.0;
+      b = -(wl - 510) / (510 - 490);
+    } else if (wl >= 510 && wl < 580) {
+      r = (wl - 510) / (580 - 510);
+      g = 1.0;
+      b = 0.0;
+    } else if (wl >= 580 && wl < 645) {
+      r = 1.0;
+      g = -(wl - 645) / (645 - 580);
+      b = 0.0;
+    } else if (wl >= 645 && wl <= 740) {
+      r = 1.0;
+      g = 0.0;
+      b = 0.0;
+    }
+
+    if (wl >= 380 && wl < 420) {
+      factor = 0.3 + 0.7 * (wl - 380) / (420 - 380);
+    } else if (wl >= 420 && wl <= 680) {
+      factor = 1.0;
+    } else if (wl > 680 && wl <= 740) {
+      factor = 0.3 + 0.7 * (740 - wl) / (740 - 680);
+    }
+
+    const gamma = 0.8;
+    const R = r > 0 ? Math.round(255 * Math.pow(r * factor, gamma)) : 0;
+    const G = g > 0 ? Math.round(255 * Math.pow(g * factor, gamma)) : 0;
+    const B = b > 0 ? Math.round(255 * Math.pow(b * factor, gamma)) : 0;
+    return [R, G, B];
+  }
+
+  // Gaussian-weighted CIE-like perceptual integration for realistic perceived color
+  function computePerceivedColor(geomOPD) {
+    let sumR = 0, sumG = 0, sumB = 0;
+    let whiteR = 0, whiteG = 0, whiteB = 0;
+
+    for (let wl = 380; wl <= 740; wl += 2) {
+      // Phase difference including pi (lambda/2) shift at air-to-film boundary
+      // Constructive when 2nd cos(theta_r) = (m - 0.5)*lambda => sin^2(pi * geomOPD / wl) = 1
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const [r, g, b] = wavelengthToRGB(wl);
+
+      sumR += r * reflectance;
+      sumG += g * reflectance;
+      sumB += b * reflectance;
+
+      whiteR += r;
+      whiteG += g;
+      whiteB += b;
+    }
+
+    // Normalize relative to full white reflectance (average 0.5 for broadband white)
+    // Scale so 100% reflectance across spectrum maps cleanly to 255
+    let R = Math.min(255, Math.round((sumR / whiteR) * 255 * 1.15));
+    let G = Math.min(255, Math.round((sumG / whiteG) * 255 * 1.15));
+    let B = Math.min(255, Math.round((sumB / whiteB) * 255 * 1.15));
+
+    return { R, G, B };
+  }
+
+  function drawRayDiagram(d, n, thetaDeg, thetaRRad, perceivedRGB) {
+    const w = rayCanvas.width;
+    const h = rayCanvas.height;
+    rayCtx.clearRect(0, 0, w, h);
+
+    // Extended White Light Source at top-left
+    const gradSource = rayCtx.createLinearGradient(20, 15, 200, 55);
+    gradSource.addColorStop(0, 'rgba(255,255,255,0.1)');
+    gradSource.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    gradSource.addColorStop(1, 'rgba(255,255,255,0.1)');
+    rayCtx.fillStyle = gradSource;
+    rayCtx.fillRect(20, 22, 180, 14);
+    rayCtx.fillStyle = '#e2e8f0';
+    rayCtx.font = '12px sans-serif';
+    rayCtx.fillText('Extended White Light Source', 26, 16);
+
+    // Film geometry
+    const filmTop = 145;
+    const visualThickness = Math.max(18, Math.min(68, 16 + (d / 1500) * 52));
+    const filmBottom = filmTop + visualThickness;
+
+    // Film body
+    rayCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+    rayCtx.fillRect(20, filmTop, w - 40, visualThickness);
+    rayCtx.strokeStyle = '#38bdf8';
+    rayCtx.lineWidth = 1.5;
+    rayCtx.beginPath();
+    rayCtx.moveTo(20, filmTop);
+    rayCtx.lineTo(w - 20, filmTop);
+    rayCtx.moveTo(20, filmBottom);
+    rayCtx.lineTo(w - 20, filmBottom);
+    rayCtx.stroke();
+
+    rayCtx.fillStyle = '#94a3b8';
+    rayCtx.font = '11px sans-serif';
+    rayCtx.fillText(`Air (n = 1.00)`, 28, filmTop - 7);
+    rayCtx.fillText(`Thin Film (n = ${n.toFixed(2)}, d = ${d} nm)`, 28, filmTop + visualThickness / 2 + 4);
+    rayCtx.fillText(`Air (n = 1.00)`, 28, filmBottom + 14);
+
+    // Incidence point P1
+    const p1x = 185;
+    const p1y = filmTop;
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+    const rayLen = 115;
+
+    // Normal dashed line at P1
+    rayCtx.setLineDash([4, 4]);
+    rayCtx.strokeStyle = '#64748b';
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, filmTop - 65);
+    rayCtx.lineTo(p1x, filmBottom + 25);
+    rayCtx.stroke();
+    rayCtx.setLineDash([]);
+
+    // Incident white ray
+    const incX = p1x - Math.sin(thetaRad) * rayLen;
+    const incY = p1y - Math.cos(thetaRad) * rayLen;
+    rayCtx.strokeStyle = '#ffffff';
+    rayCtx.lineWidth = 2.5;
+    rayCtx.beginPath();
+    rayCtx.moveTo(incX, incY);
+    rayCtx.lineTo(p1x, p1y);
+    rayCtx.stroke();
+
+    // Reflected Ray 1 (top surface)
+    const ref1X = p1x + Math.sin(thetaRad) * rayLen;
+    const ref1Y = p1y - Math.cos(thetaRad) * rayLen;
+    const colorStr = `rgb(${perceivedRGB.R}, ${perceivedRGB.G}, ${perceivedRGB.B})`;
+    rayCtx.strokeStyle = colorStr;
+    rayCtx.lineWidth = 2.5;
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, p1y);
+    rayCtx.lineTo(ref1X, ref1Y);
+    rayCtx.stroke();
+
+    // Refracted ray inside film to bottom surface P2
+    const dxFilm = Math.tan(thetaRRad) * visualThickness;
+    const p2x = p1x + dxFilm;
+    const p2y = filmBottom;
+
+    // Reflected back to top surface P3
+    const p3x = p2x + dxFilm;
+    const p3y = filmTop;
+
+    rayCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    rayCtx.lineWidth = 1.8;
+    rayCtx.beginPath();
+    rayCtx.moveTo(p1x, p1y);
+    rayCtx.lineTo(p2x, p2y);
+    rayCtx.lineTo(p3x, p3y);
+    rayCtx.stroke();
+
+    // Reflected Ray 2 emerging parallel to Ray 1
+    const ref2X = p3x + Math.sin(thetaRad) * rayLen;
+    const ref2Y = p3y - Math.cos(thetaRad) * rayLen;
+    rayCtx.strokeStyle = colorStr;
+    rayCtx.lineWidth = 2.5;
+    rayCtx.beginPath();
+    rayCtx.moveTo(p3x, p3y);
+    rayCtx.lineTo(ref2X, ref2Y);
+    rayCtx.stroke();
+
+    // Fixed Observer Eye receiving both parallel rays
+    const eyeX = (ref1X + ref2X) / 2 + Math.sin(thetaRad) * 14;
+    const eyeY = (ref1Y + ref2Y) / 2 - Math.cos(thetaRad) * 14;
+
+    rayCtx.save();
+    rayCtx.translate(eyeX, eyeY);
+    rayCtx.rotate(thetaRad - Math.PI / 2);
+    // Eye shape
+    rayCtx.fillStyle = '#f8fafc';
+    rayCtx.beginPath();
+    rayCtx.moveTo(-16, 0);
+    rayCtx.quadraticCurveTo(0, -11, 16, 0);
+    rayCtx.quadraticCurveTo(0, 11, -16, 0);
+    rayCtx.fill();
+    // Iris colored by perceived hue
+    rayCtx.fillStyle = colorStr;
+    rayCtx.beginPath();
+    rayCtx.arc(-5, 0, 5.5, 0, Math.PI * 2);
+    rayCtx.fill();
+    // Pupil
+    rayCtx.fillStyle = '#090d16';
+    rayCtx.beginPath();
+    rayCtx.arc(-6, 0, 2.5, 0, Math.PI * 2);
+    rayCtx.fill();
+    rayCtx.restore();
+
+    rayCtx.fillStyle = '#f8fafc';
+    rayCtx.font = 'bold 11px sans-serif';
+    rayCtx.fillText('Fixed Eye', Math.min(w - 65, eyeX + 14), Math.max(28, eyeY));
+    rayCtx.fillStyle = '#cbd5e1';
+    rayCtx.font = '11px sans-serif';
+    rayCtx.fillText(`θi = ${thetaDeg}°`, p1x - 42, filmTop - 32);
+  }
+
+  function drawEyeView(perceivedRGB, d) {
+    const w = eyeCanvas.width;
+    const h = eyeCanvas.height;
+    eyeCtx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = 105;
+
+    // Circular field of view aperture (simulating looking directly at a uniform film patch)
+    eyeCtx.save();
+    eyeCtx.beginPath();
+    eyeCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    eyeCtx.clip();
+
+    // Subtle realistic soap-film specular sheen gradient
+    const { R, G, B } = perceivedRGB;
+    const grad = eyeCtx.createRadialGradient(cx - 25, cy - 25, 10, cx, cy, radius);
+    grad.addColorStop(0, `rgb(${Math.min(255, R + 22)}, ${Math.min(255, G + 22)}, ${Math.min(255, B + 22)})`);
+    grad.addColorStop(0.75, `rgb(${R}, ${G}, ${B})`);
+    grad.addColorStop(1, `rgb(${Math.max(0, R - 25)}, ${Math.max(0, G - 25)}, ${Math.max(0, B - 25)})`);
+
+    eyeCtx.fillStyle = grad;
+    eyeCtx.fillRect(0, 0, w, h);
+    eyeCtx.restore();
+
+    // Outer aperture ring
+    eyeCtx.strokeStyle = '#475569';
+    eyeCtx.lineWidth = 3;
+    eyeCtx.beginPath();
+    eyeCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    eyeCtx.stroke();
+
+    // Label brightness state
+    const brightness = (R + G + B) / 3;
+    if (d < 45 && brightness < 45) {
+      colorDesc.textContent = 'Destructive interference across all visible wavelengths (Appears Black)';
+    } else if (d > 1050) {
+      colorDesc.textContent = 'High-order overlap washes colors into pale/white light';
+    } else {
+      colorDesc.textContent = `Uniform color patch: RGB(${R}, ${G}, ${B})`;
+    }
+  }
+
+  function drawSpectrum(geomOPD) {
+    const w = specCanvas.width;
+    const h = specCanvas.height;
+    specCtx.clearRect(0, 0, w, h);
+
+    const padL = 48;
+    const padR = 20;
+    const padT = 20;
+    const padB = 34;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const minWL = 380;
+    const maxWL = 740;
+
+    // Fill area under reflectance curve with spectral colors
+    for (let px = 0; px < plotW; px++) {
+      const wl = minWL + (px / plotW) * (maxWL - minWL);
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const [r, g, b] = wavelengthToRGB(wl);
+
+      const barH = reflectance * plotH;
+      specCtx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.85)`;
+      specCtx.fillRect(padL + px, padT + (plotH - barH), 1.5, barH);
+    }
+
+    // Draw crisp white reflectance curve outline
+    specCtx.strokeStyle = '#ffffff';
+    specCtx.lineWidth = 2;
+    specCtx.beginPath();
+    for (let px = 0; px <= plotW; px++) {
+      const wl = minWL + (px / plotW) * (maxWL - minWL);
+      const reflectance = Math.pow(Math.sin((Math.PI * geomOPD) / wl), 2);
+      const y = padT + plotH - reflectance * plotH;
+      if (px === 0) specCtx.moveTo(padL + px, y);
+      else specCtx.lineTo(padL + px, y);
+    }
+    specCtx.stroke();
+
+    // Axes
+    specCtx.strokeStyle = '#64748b';
+    specCtx.lineWidth = 1;
+    specCtx.beginPath();
+    specCtx.moveTo(padL, padT);
+    specCtx.lineTo(padL, padT + plotH);
+    specCtx.lineTo(padL + plotW, padT + plotH);
+    specCtx.stroke();
+
+    // X-axis labels
+    specCtx.fillStyle = '#cbd5e1';
+    specCtx.font = '11px sans-serif';
+    specCtx.textAlign = 'center';
+    for (let wl = 400; wl <= 700; wl += 50) {
+      const x = padL + ((wl - minWL) / (maxWL - minWL)) * plotW;
+      specCtx.fillText(`${wl} nm`, x, padT + plotH + 18);
+    }
+
+    // Y-axis labels
+    specCtx.textAlign = 'right';
+    specCtx.fillText('100%', padL - 8, padT + 8);
+    specCtx.fillText('50%', padL - 8, padT + plotH / 2 + 4);
+    specCtx.fillText('0%', padL - 8, padT + plotH);
+  }
+
+  function updatePeakTags(geomOPD) {
+    peakTags.innerHTML = '';
+    const peaks = [];
+    // Constructive interference: geomOPD = (m - 0.5) * lambda => lambda = geomOPD / (m - 0.5)
+    for (let m = 1; m <= 15; m++) {
+      const wl = geomOPD / (m - 0.5);
+      if (wl >= 380 && wl <= 740) {
+        peaks.push({ m, wl: Math.round(wl) });
+      }
+    }
+
+    if (peaks.length === 0) {
+      peakTags.innerHTML = '<span style="font-size:0.8rem;color:#94a3b8;">None (All visible wavelengths suppressed)</span>';
+      return;
+    }
+
+    peaks.forEach(p => {
+      const [r, g, b] = wavelengthToRGB(p.wl);
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+      // Ensure text contrast on dark blue/violet tags
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      tag.style.color = lum < 110 ? '#ffffff' : '#000000';
+      tag.textContent = `m=${p.m}: ${p.wl} nm`;
+      peakTags.appendChild(tag);
+    });
+  }
+
+  function update() {
+    const d = parseFloat(sliderD.value);
+    const n = parseFloat(sliderN.value);
+    const thetaDeg = parseFloat(sliderTheta.value);
+
+    valD.textContent = `${d} nm`;
+    valN.textContent = n.toFixed(2);
+    valTheta.textContent = `${thetaDeg}°`;
+
+    const thetaRad = (thetaDeg * Math.PI) / 180;
+    const sinThetaR = Math.sin(thetaRad) / n;
+    const thetaRRad = Math.asin(sinThetaR);
+    const thetaRDeg = (thetaRRad * 180) / Math.PI;
+
+    const geomOPD = 2 * n * d * Math.cos(thetaRRad);
+
+    outThetaR.textContent = `${thetaRDeg.toFixed(1)}°`;
+    outOpd.textContent = `${Math.round(geomOPD)} nm`;
+
+    const perceivedRGB = computePerceivedColor(geomOPD);
+    drawRayDiagram(d, n, thetaDeg, thetaRRad, perceivedRGB);
+    drawEyeView(perceivedRGB, d);
+    drawSpectrum(geomOPD);
+    updatePeakTags(geomOPD);
+  }
+
+  sliderD.addEventListener('input', update);
+  sliderN.addEventListener('input', update);
+  sliderTheta.addEventListener('input', update);
+
+  update();
+</script>
+</body>
+</html>
